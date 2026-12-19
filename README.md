@@ -70,3 +70,25 @@ Run `npm.cmd test` for the upstream tests and `npm.cmd run test:workflow` for an
 After building, run `node tests/manual-login.mjs` to verify the isolated manual-login mode. For the full browser walkthrough set PUPPETEER_EXECUTABLE_PATH to a local Chrome executable and run `node tests/browser.mjs`. These test programs use temporary data directories and separate loopback ports.
 
 The modified git4docs application and the embedded SuperDoc 1.x editor use AGPL-3.0. Review [LICENSE](LICENSE) and the terms of third-party dependencies before distribution or network use. The full build creates `client/dist/qualis-source.zip` with application source, package locks, templates and tests. The in-app Demo guide links to this archive. It excludes all application data, local secrets and installed dependencies.
+
+## Vercel demonstration
+
+The hosted demo is a separate deployment with its own synthetic seed, demo users and shared private Vercel Blob store. Its access code grants entry to **all** sample roles for eight hours. Anyone with that code can view or change demonstration data. Only share with trusted presenters. Keep confidential and regulated files out of both environments. Use a private browsing window and close it after a session. Rotating the QUALIS_ACCESS_CODE production secret and redeploying invalidates old access cookies.
+
+To update the existing hosted project, use the following in PowerShell from the installed workspace. Deploy only the prepared directory. Never deploy the project root or the data folder.
+
+```powershell
+$env:VITE_QUALIS_HOSTED = "1"
+npm.cmd run build:server
+npm.cmd run build --prefix client -- --outDir ../data/cloud-public
+node bundle.mjs
+node hosting/prepare.mjs
+Set-Location data/qualis-pharma-dms
+npm.cmd install --package-lock-only --ignore-scripts
+npx.cmd vercel deploy --prod --yes
+```
+
+When preparing a fresh deployment, link the staged directory to a dedicated project, connect a new private Blob store to its production environment and add a randomly generated QUALIS_ACCESS_CODE secret with at least 20 characters before deploying. Do not reuse this demo's store for unrelated projects. The data directory, Vercel link, access code file and environment files are deliberately excluded from the source archive.
+
+This low-volume hosted demo uses a Vercel Node function with a disposable local working copy. The function retrieves compressed SQLite state from private Blob storage, saves a new private Git archive for file revisions and uses a conditional metadata write to publish it. Conflicts trigger a fresh read and recheck. A large or high-traffic deployment would require a managed transactional database, dedicated versioned object storage, separate immutable audit evidence, backup/restore procedures, quota management and individual identity controls. The hosted DOCX limit is 3 MB and each Git archive must fit within 32 MB. Repeated saves retain older archives and consume storage.
+

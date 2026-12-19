@@ -17,6 +17,7 @@ import {
 import {
   api,
   encode,
+  maxMB,
   last,
   Status,
   Modal,
@@ -75,7 +76,7 @@ export function Creation({
       >
         {upload && (
           <label>
-            Microsoft Word file (.docx, up to 5 MB)
+            Microsoft Word file (.docx, up to {maxMB} MB)
             <input
               required
               type="file"

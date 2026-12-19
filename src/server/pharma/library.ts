@@ -4,7 +4,7 @@ import path from 'node:path';
 import bcrypt from 'bcryptjs';
 import { GitEngine } from '../git/engine.js';
 import { ConfigLoader } from '../config/loader.js';
-import { getDatabase } from '../db/schema.js';
+import { closeDatabase, getDatabase } from '../db/schema.js';
 import * as q from '../db/queries.js';
 import type { PlatformUser, PlatformRole } from '../../shared/types.js';
 import { check, inspect, word } from './word.js';
@@ -14,12 +14,12 @@ export const base = path.resolve(
   process.env.QUALIS_HOME || (demo ? 'data/demo' : 'data/manual'),
 );
 const repoDir = path.join(base, 'library');
-export const db: import('better-sqlite3').Database = getDatabase(
+export let db: import('better-sqlite3').Database = getDatabase(
   path.join(base, 'records.db'),
 );
 const engine = new GitEngine();
 const config = new ConfigLoader(repoDir);
-export const company =
+export let company =
   q.listCompanies()[0] || q.createCompany('Nova Therapeutics', repoDir);
 export const accounts: [string, PlatformRole, string][] = [
   ['Sarah Mitchell', 'Author', 'Draft!Meadow42'],
@@ -200,9 +200,17 @@ export function getDoc(id: string) {
   );
   return JSON.parse(value) as RecordDoc;
 }
-const persist = db.prepare(
-  'INSERT INTO controlled VALUES(?,?) ON CONFLICT(id) DO UPDATE SET record=excluded.record',
-);
+// Called only under the hosted handler's exclusive request lock.
+export function restoreHostedDatabase(snapshot: Buffer) {
+  if (process.env.QUALIS_HOSTED !== '1')
+    throw Error('Local database is not replaceable');
+  closeDatabase();
+  const filename = path.join(base, 'records.db');
+  fs.writeFileSync(filename, snapshot);
+  db = getDatabase(filename);
+  company = q.listCompanies()[0];
+  if (!company) throw Error('Invalid workspace snapshot');
+}
 function save(
   d: RecordDoc,
   user: User,
@@ -211,7 +219,9 @@ function save(
   at: string,
 ) {
   d.updated = at;
-  persist.run(d.id, JSON.stringify(d));
+  db.prepare(
+    'INSERT INTO controlled VALUES(?,?) ON CONFLICT(id) DO UPDATE SET record=excluded.record',
+  ).run(d.id, JSON.stringify(d));
   audit(user, action, d, info, at);
 }
 function file(d: RecordDoc) {

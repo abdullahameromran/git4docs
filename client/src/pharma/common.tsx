@@ -94,9 +94,10 @@ export async function api(path: string, body?: unknown) {
   if (!r.ok) throw Error(json.error);
   return json;
 }
+export const maxMB = import.meta.env.VITE_QUALIS_HOSTED === '1' ? 3 : 5;
 export async function encode(file: Blob) {
-  if (!file || file.size > 5242880)
-    throw Error('Choose a Word document up to 5 MB.');
+  if (!file || file.size > maxMB * 1024 * 1024)
+    throw Error('Choose a Word document up to ' + maxMB + ' MB.');
   return new Promise<string>((ok, no) => {
     const reader = new FileReader();
     reader.onload = () => ok(String(reader.result).split(',')[1]);

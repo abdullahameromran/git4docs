@@ -80,6 +80,7 @@ function Helix() {
   );
 }
 export default function App() {
+  const [locked, lock] = useState(false);
   const [s, store] = useState<State>(),
     [accounts, access] = useState<User[]>([]),
     [loading, load] = useState(true),
@@ -138,7 +139,11 @@ export default function App() {
     window.addEventListener('expired', expired);
     async function boot() {
       try {
-        const { credentials: users, signedIn } = await api('access');
+        const { credentials: users, signedIn, locked } = await api('access');
+        if (locked) {
+          lock(true);
+          return;
+        }
         access(users);
         if (signedIn) await refresh();
         else if (users.length && !sessionStorage.manual) {
@@ -184,6 +189,42 @@ export default function App() {
         <Logo />
       </div>
     );
+  if (locked)
+    return (
+      <main className="login">
+        {overlay}
+        <Logo />
+        <section className="modal">
+          <h2>Private demonstration</h2>
+          <p>
+            This shared workspace contains fictional records. Use sample
+            documents only.
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const code = new FormData(e.currentTarget).get('code');
+              run(async () => {
+                await api('unlock', { code });
+                location.reload();
+              });
+            }}
+          >
+            <label>
+              Demo access code
+              <input
+                name="code"
+                type="password"
+                required
+                autoFocus
+                autoComplete="off"
+              />
+            </label>
+            <button className="btn primary">Open demo</button>
+          </form>
+        </section>
+      </main>
+    );
   const login = (
     <form
       onSubmit={(e) => {
@@ -199,9 +240,9 @@ export default function App() {
     >
       {accounts.length > 0 && (
         <label>
-          Local demo account
+          Demo account
           <select
-            aria-label="Local demo account"
+            aria-label="Demo account"
             defaultValue=""
             onChange={(e) => {
               const a = accounts.find((x) => x.email === e.target.value);
@@ -390,7 +431,7 @@ export default function App() {
               <div className="stack">
                 <Person u={u} />
                 <small>
-                  {u.email} · {s.demo ? 'Local demo' : 'Local session'}
+                  {u.email} · {s.demo ? 'Demo' : 'Local session'}
                 </small>
                 <button className="btn" onClick={() => pop('Switch account')}>
                   <ArrowRightLeft />
@@ -431,8 +472,8 @@ export default function App() {
             ) : (
               <>
                 <p>
-                  Fictional records for a local demonstration. Do not use
-                  regulated or confidential data.
+                  Fictional records for demonstration. Do not use regulated or
+                  confidential data.
                 </p>
                 <h3>Try the approval workflow</h3>
                 <ol>

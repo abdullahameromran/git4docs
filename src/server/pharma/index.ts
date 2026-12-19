@@ -35,8 +35,9 @@ import {
 } from './library.js';
 import { Problem, check, word, inspect } from './word.js';
 
-await initialize();
-const app = express();
+const hosted = process.env.QUALIS_HOSTED === '1';
+if (!hosted) await initialize();
+export const app = express();
 const port = Number(process.env.PORT || 3001);
 const credentials = demo
   ? accounts.map(([name, role, password]) => ({
@@ -119,13 +120,16 @@ app.use(
       process.execArgv.includes('--conditions=development') &&
       ['http://localhost:5173', 'http://127.0.0.1:5173'].includes(origin || '');
     if (
-      !['localhost:' + port, '127.0.0.1:' + port].includes(
-        req.headers.host || '',
-      ) ||
-      (origin && origin !== 'http://' + req.headers.host && !localDev) ||
+      (!hosted &&
+        !['localhost:' + port, '127.0.0.1:' + port].includes(
+          req.headers.host || '',
+        )) ||
+      (origin &&
+        origin !== (hosted ? 'https://' : 'http://') + req.headers.host &&
+        !localDev) ||
       (req.method === 'POST' && !req.is('application/json'))
     )
-      return res.status(403).json({ error: 'Use the local Qualis origin.' });
+      return res.status(403).json({ error: 'Use the Qualis site origin.' });
     next();
   },
   express.json({ limit: '8mb' }),
@@ -171,14 +175,14 @@ app.post('/api/login', (req, res) => {
     sha(key),
     new Date(Date.now() + duration).toISOString(),
   );
-  audit(
-    u,
-    'Signed in',
-    undefined,
-    req.body.preview ? 'Local demo' : 'Password',
-  );
+  audit(u, 'Signed in', undefined, req.body.preview ? 'Demo' : 'Password');
   res
-    .cookie('qualis', key, { sameSite: 'strict', httpOnly: true, path: '/' })
+    .cookie('qualis', key, {
+      sameSite: 'strict',
+      httpOnly: true,
+      secure: hosted,
+      path: '/',
+    })
     .json({ ok: true });
 });
 app.use('/api', (req, res, next) => {
@@ -404,7 +408,9 @@ app.use(
     res.status(status).json({ error: message });
   },
 );
-app.use(express.static(path.resolve('client/dist')));
-app.listen(port, '127.0.0.1', () =>
-  console.log('Qualis local demo http://127.0.0.1:' + port),
-);
+if (!hosted) {
+  app.use(express.static(path.resolve('client/dist')));
+  app.listen(port, '127.0.0.1', () =>
+    console.log('Qualis local demo http://127.0.0.1:' + port),
+  );
+}

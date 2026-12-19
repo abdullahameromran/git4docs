@@ -5,6 +5,7 @@ const files = {};
 for (const dir of [
   'src',
   'tests',
+  'hosting',
   'templates',
   'client/src',
   'client/public',
