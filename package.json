@@ -2,14 +2,16 @@
   "name": "git4docs",
   "version": "1.0.0",
   "description": "git4docs — Open Source Git-Backed Document Control",
-  "main": "dist/server/index.js",
+  "main": "dist/server/pharma/index.js",
   "scripts": {
-    "dev": "tsx watch src/server/index.ts",
-    "build": "tsc && cd client && npm run build",
+    "dev": "node --conditions=development --watch --import tsx src/server/pharma/index.ts",
+    "build": "tsc && npm run build --prefix client && node bundle.mjs",
     "build:server": "tsc",
-    "start": "node dist/server/index.js",
+    "start": "tsx src/server/pharma/index.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "demo": "npm run build && npm start",
+    "test:workflow": "npm run build:server && node tests/workflow.mjs"
   },
   "keywords": [
     "document-management",
@@ -29,6 +31,7 @@
     "@types/marked": "^5.0.2",
     "@types/node": "^25.4.0",
     "@types/uuid": "^10.0.0",
+    "prettier": "^3.10.3",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
     "vitest": "^4.0.18"
@@ -37,11 +40,16 @@
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^12.6.2",
     "cors": "^2.8.6",
+    "diff": "^9.0.0",
+    "docx": "^9.18.0",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
+    "fflate": "^0.8.4",
+    "helmet": "^9.0.0",
     "isomorphic-git": "^1.37.2",
     "js-yaml": "^4.1.1",
     "jsonwebtoken": "^9.0.3",
+    "mammoth": "^1.13.1",
     "marked": "^17.0.4",
     "puppeteer": "^24.39.1",
     "uuid": "^13.0.0"

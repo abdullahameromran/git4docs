@@ -1,0 +1,12 @@
+name: Quality review
+description: All assigned reviewers sign before independent approval.
+steps:
+  - role: Reviewer
+    action: review
+    required: true
+    minimum: 2
+  - role: Approver
+    action: approve
+    required: true
+on_approve:
+  effective_date: immediate

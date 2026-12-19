@@ -19,7 +19,7 @@ export interface IdentityUser {
   out_of_office?: boolean;
 }
 
-export type PlatformRole = 'owner' | 'admin';
+export type PlatformRole = 'owner' | 'admin' | 'Author' | 'Reviewer' | 'Approver' | 'Auditor' | 'Administrator';
 export type DocumentRole = 'approver' | 'editor' | 'viewer' | 'none';
 
 export interface PlatformUser {

@@ -442,7 +442,7 @@ export function logAuditEvent(
 export function getAuditLog(companyId: string, limit: number = 100, offset: number = 0) {
   const db = getDatabase();
   return db.prepare(
-    `SELECT * FROM audit_log WHERE company_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+    `SELECT * FROM audit_log WHERE company_id = ? ORDER BY id DESC LIMIT ? OFFSET ?`,
   ).all(companyId, limit, offset);
 }
 

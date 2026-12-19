@@ -86,6 +86,19 @@ export class GitEngine {
     await git.add({ fs, dir: repoDir, filepath: docPath });
   }
 
+  // Binary Word revisions must never pass through UTF-8 conversion.
+  async readBinary(repoDir: string, filepath: string, oid: string) {
+    const { blob } = await git.readBlob({fs, dir: repoDir, oid, filepath});
+    return Buffer.from(blob);
+  }
+
+  async saveBinary(options: SaveVersionOptions, content: Buffer) {
+    const fullPath = path.join(options.repoDir, options.paths[0]);
+    await fs.promises.mkdir(path.dirname(fullPath), { recursive: true });
+    await fs.promises.writeFile(fullPath, content);
+    return this.saveVersion(options);
+  }
+
   /**
    * Get document content, optionally at a specific version
    */
